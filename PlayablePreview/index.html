@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Skylanes - Playable Preview</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      background: #02050c;
+      color: #fff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+    #game-container {
+      position: relative;
+      width: 900px;
+      height: 560px;
+      box-shadow: 0 0 40px rgba(0, 200, 255, 0.35);
+      border: 2px solid #00c8ff;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #040814;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #ui-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px;
+    }
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(4, 12, 28, 0.85);
+      border: 1px solid #00d2ff;
+      border-radius: 6px;
+      padding: 10px 20px;
+      box-shadow: 0 0 15px rgba(0, 150, 255, 0.2);
+    }
+    .hud-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .hud-label {
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      color: #00d2ff;
+      font-weight: 700;
+    }
+    .hud-val {
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffffff;
+      font-family: monospace;
+    }
+    .hud-bar-bg {
+      width: 140px;
+      height: 10px;
+      background: #0a182e;
+      border: 1px solid #0088cc;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .hud-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0088ff, #00ffff);
+      width: 50%;
+      transition: width 0.08s ease-out;
+    }
+    .hud-bottom {
+      display: flex;
+      justify-content: center;
+      background: rgba(4, 12, 28, 0.8);
+      border: 1px solid rgba(0, 180, 255, 0.4);
+      border-radius: 6px;
+      padding: 8px 16px;
+      font-size: 13px;
+      color: #b0cfee;
+      letter-spacing: 0.5px;
+    }
+    .modal-screen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(2, 5, 12, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      z-index: 10;
+    }
+    .modal-card {
+      background: #071329;
+      border: 2px solid #00ffff;
+      box-shadow: 0 0 30px rgba(0, 255, 200, 0.4);
+      border-radius: 10px;
+      padding: 32px 48px;
+      text-align: center;
+      max-width: 480px;
+    }
+    .modal-card.crash {
+      border-color: #ff3344;
+      box-shadow: 0 0 30px rgba(255, 50, 80, 0.4);
+    }
+    .modal-title {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      margin-bottom: 12px;
+      color: #00ffaa;
+      text-shadow: 0 0 12px rgba(0, 255, 170, 0.6);
+    }
+    .modal-title.crash {
+      color: #ff3355;
+      text-shadow: 0 0 12px rgba(255, 50, 80, 0.6);
+    }
+    .modal-desc {
+      font-size: 15px;
+      color: #c0d8f0;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+    .modal-stats {
+      margin-bottom: 24px;
+      background: #040b18;
+      border: 1px solid #163056;
+      border-radius: 6px;
+      padding: 12px 18px;
+      font-family: monospace;
+      font-size: 14px;
+      text-align: left;
+    }
+    .btn {
+      background: linear-gradient(180deg, #0088cc, #005599);
+      border: 1px solid #00ffff;
+      color: white;
+      padding: 12px 28px;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 6px;
+      cursor: pointer;
+      box-shadow: 0 0 12px rgba(0, 200, 255, 0.4);
+      transition: all 0.15s;
+    }
+    .btn:hover {
+      background: linear-gradient(180deg, #00b4ff, #0077cc);
+      box-shadow: 0 0 20px rgba(0, 255, 255, 0.7);
+      transform: scale(1.03);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="game-container">
+    <canvas id="gameCanvas" width="900" height="560"></canvas>
+
+    <div id="ui-overlay">
+      <div class="hud-top">
+        <div class="hud-stat">
+          <span class="hud-label">SPEED</span>
+          <span class="hud-val" id="val-speed">120 KM/H</span>
+          <div class="hud-bar-bg"><div class="hud-bar-fill" id="bar-speed" style="width: 45%;"></div></div>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">ROAD CLEARANCE</span>
+          <span class="hud-val" id="val-progress">0%</span>
+          <div class="hud-bar-bg"><div class="hud-bar-fill" id="bar-progress" style="background: linear-gradient(90deg, #00cc66, #00ffaa); width: 0%;"></div></div>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">STATUS</span>
+          <span class="hud-val" id="val-status" style="color: #00ffaa; font-size: 14px;">ROAD CONTACT</span>
+          <span class="hud-label" id="val-time">TIME: 0.0s</span>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <span><b>[A/D]</b> or <b>[◄/►]</b> Steer &nbsp;|&nbsp; <b>[W/S]</b> Throttle/Brake &nbsp;|&nbsp; <b>[SPACE]</b> Jump &nbsp;|&nbsp; <b>[R]</b> Restart</span>
+      </div>
+    </div>
+
+    <!-- Victory Modal -->
+    <div id="screen-win" class="modal-screen" style="display: none;">
+      <div class="modal-card">
+        <div class="modal-title">✦ ROAD CLEARED! ✦</div>
+        <div class="modal-desc">Incredible flight! You successfully navigated through the cosmic highway and cleared the road!</div>
+        <div class="modal-stats" id="win-stats">
+          Clear Time: 21.4s<br>
+          Top Speed: 172 km/h<br>
+          Status: FLIGHT MASTER
+        </div>
+        <button class="btn" onclick="restartGame()">PLAY AGAIN  [R]</button>
+      </div>
+    </div>
+
+    <!-- Crash Modal -->
+    <div id="screen-crash" class="modal-screen" style="display: none;">
+      <div class="modal-card crash">
+        <div class="modal-title crash">✖ SHIP CRASHED ✖</div>
+        <div class="modal-desc" id="crash-reason">Spaceship fell into deep space!</div>
+        <div class="modal-stats" id="crash-stats">
+          Distance Cleared: 42%<br>
+          Time Survived: 12.8s
+        </div>
+        <button class="btn" onclick="restartGame()">RETRY ROAD  [R]</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- AUDIO SYNTHESIZER (Web Audio API) ---
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    let engineOsc = null;
+    let engineGain = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new AudioContext();
+        engineOsc = audioCtx.createOscillator();
+        engineGain = audioCtx.createGain();
+        engineOsc.type = 'sawtooth';
+        engineOsc.frequency.setValueAtTime(85, audioCtx.currentTime);
+        engineGain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+        engineOsc.connect(engineGain);
+        engineGain.connect(audioCtx.destination);
+        engineOsc.start();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function setEnginePitch(norm) {
+      if (engineOsc && audioCtx) {
+        const freq = 80 + norm * 140;
+        engineOsc.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.05);
+      }
+    }
+
+    function playJumpSfx() {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(280, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(750, audioCtx.currentTime + 0.28);
+      gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.28);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.3);
+    }
+
+    function playBoostSfx() {
+      if (!audioCtx) return;
+      [440, 554, 659, 880].forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.07);
+        gain.gain.setValueAtTime(0.18, audioCtx.currentTime + idx * 0.07);
+        gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + idx * 0.07 + 0.15);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + idx * 0.07);
+        osc.stop(audioCtx.currentTime + idx * 0.07 + 0.16);
+      });
+    }
+
+    function playCrashSfx() {
+      if (!audioCtx) return;
+      const bufferSize = audioCtx.sampleRate * 0.6;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const output = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        output[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2);
+      }
+      const whiteNoise = audioCtx.createBufferSource();
+      whiteNoise.buffer = buffer;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(450, audioCtx.currentTime);
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+      whiteNoise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      whiteNoise.start();
+    }
+
+    function playVictorySfx() {
+      if (!audioCtx) return;
+      const notes = [523, 659, 784, 1046, 1318];
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.12);
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime + idx * 0.12);
+        gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + idx * 0.12 + 0.35);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + idx * 0.12);
+        osc.stop(audioCtx.currentTime + idx * 0.12 + 0.38);
+      });
+    }
+
+    // --- SPRITE LOADER ---
+    const sprites = {};
+    const spriteNames = [
+      'spaceship', 'spaceship_left', 'spaceship_right', 'thruster_flame',
+      'road_tile', 'road_tile_dark', 'road_tile_boost', 'road_tile_hazard',
+      'road_tile_finish', 'obstacle', 'finish_arch', 'ship_shadow', 'space_nebula'
+    ];
+    let loadedSprites = 0;
+
+    spriteNames.forEach(name => {
+      const img = new Image();
+      img.src = `sprites/${name}.png`;
+      img.onload = () => {
+        sprites[name] = img;
+        loadedSprites++;
+      };
+    });
+
+    // --- GAME ENGINE SETUP ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+
+    // Track Configuration
+    const TOTAL_ROWS = 100;
+    const ROW_LENGTH = 3.0; // units
+    const TRACK_FINISH_Z = (TOTAL_ROWS - 1) * ROW_LENGTH;
+    const LANE_WIDTH = 2.0;
+
+    let trackRows = [];
+    function buildTrack() {
+      trackRows = [];
+      for (let r = 0; r < TOTAL_ROWS; r++) {
+        let tiles = {};
+        let obstacles = [];
+
+        if (r < 12) {
+          // Launch strip
+          for (let l = -2; l <= 2; l++) tiles[l] = 'normal';
+        } else if (r === 12 || r === 13) {
+          // Gap!
+        } else if (r < 24) {
+          tiles[-1] = 'normal'; tiles[0] = 'normal'; tiles[1] = 'normal';
+        } else if (r === 24 || r === 25) {
+          // Hole in middle!
+          tiles[-2] = 'normal'; tiles[-1] = 'normal'; tiles[1] = 'normal'; tiles[2] = 'normal';
+        } else if (r < 35) {
+          // Left curve
+          tiles[-2] = 'normal'; tiles[-1] = 'normal'; tiles[0] = 'normal';
+        } else if (r === 35 || r === 36) {
+          // Gap!
+        } else if (r < 46) {
+          // Right dark road
+          tiles[0] = 'dark'; tiles[1] = 'dark'; tiles[2] = 'dark';
+        } else if (r < 58) {
+          // Obstacles
+          for (let l = -2; l <= 2; l++) tiles[l] = 'normal';
+          if (r === 49) obstacles.push(0);
+          if (r === 52) { obstacles.push(-1); obstacles.push(1); }
+          if (r === 55) { obstacles.push(-2); obstacles.push(0); }
+        } else if (r < 65) {
+          // Boost center
+          tiles[-1] = 'normal'; tiles[0] = 'boost'; tiles[1] = 'normal';
+        } else if (r >= 65 && r <= 68) {
+          // Massive Grand Gap!
+        } else if (r < 80) {
+          // Stepping stones
+          if (r % 2 === 0) { tiles[-1] = 'normal'; tiles[1] = 'normal'; }
+          else { tiles[0] = 'normal'; }
+        } else if (r === 80 || r === 81) {
+          // Gap!
+        } else if (r < 92) {
+          // Hazard zone
+          tiles[-2] = 'hazard'; tiles[-1] = 'hazard'; tiles[0] = 'normal'; tiles[1] = 'hazard'; tiles[2] = 'hazard';
+        } else {
+          // Final Victory Homestretch & Finish!
+          const type = r >= 96 ? 'finish' : 'normal';
+          for (let l = -2; l <= 2; l++) tiles[l] = type;
+        }
+
+        trackRows.push({ row: r, z: r * ROW_LENGTH, tiles, obstacles });
+      }
+    }
+
+    // Starfield
+    const STARS = [];
+    for (let i = 0; i < 220; i++) {
+      STARS.push({
+        x: (Math.random() - 0.5) * 80,
+        y: (Math.random() - 0.2) * 50,
+        z: Math.random() * 120,
+        size: Math.random() * 2 + 1,
+        color: ['#00e5ff', '#ffffff', '#ffbb33', '#cc66ff'][Math.floor(Math.random() * 4)]
+      });
+    }
+
+    // Player Ship State
+    const SHIP_GROUND_Y = 0.65;
+    let ship = {
+      x: 0,
+      y: SHIP_GROUND_Y,
+      z: 0,
+      speed: 22,
+      baseSpeed: 22,
+      minSpeed: 10,
+      maxSpeed: 38,
+      vertVelocity: 0,
+      isGrounded: true,
+      boostTimer: 0,
+      banking: 0
+    };
+
+    // Game loop state
+    let state = 'playing'; // playing, cleared, crashed
+    let elapsedTime = 0;
+    let topSpeed = 0;
+
+    const keys = {};
+    window.addEventListener('keydown', e => {
+      initAudio();
+      keys[e.key.toLowerCase()] = true;
+      if (e.key === ' ' || e.code === 'Space') {
+        e.preventDefault();
+        if (state === 'playing' && ship.isGrounded) {
+          ship.vertVelocity = 11.5;
+          ship.isGrounded = false;
+          playJumpSfx();
+        }
+      }
+      if (e.key.toLowerCase() === 'r') {
+        restartGame();
+      }
+    });
+    window.addEventListener('keyup', e => {
+      keys[e.key.toLowerCase()] = false;
+    });
+
+    function restartGame() {
+      initAudio();
+      buildTrack();
+      ship.x = 0;
+      ship.y = SHIP_GROUND_Y;
+      ship.z = 0;
+      ship.speed = ship.baseSpeed;
+      ship.vertVelocity = 0;
+      ship.isGrounded = true;
+      ship.boostTimer = 0;
+      ship.banking = 0;
+      state = 'playing';
+      elapsedTime = 0;
+      topSpeed = 0;
+      document.getElementById('screen-win').style.display = 'none';
+      document.getElementById('screen-crash').style.display = 'none';
+    }
+
+    // Perspective 3D -> 2D Projection
+    const CAM_HEIGHT = 2.4;
+    const CAM_DIST = 5.2;
+    const FOV_FACTOR = 420;
+
+    function project(worldX, worldY, worldZ) {
+      const relX = worldX - ship.x * 0.45; // slight camera lag
+      const relY = worldY - CAM_HEIGHT;
+      const relZ = (worldZ - (ship.z - CAM_DIST));
+
+      if (relZ <= 0.2) return null;
+
+      const scale = FOV_FACTOR / relZ;
+      const screenX = W * 0.5 + relX * scale;
+      const screenY = H * 0.58 - relY * scale;
+
+      return { x: screenX, y: screenY, scale, z: relZ };
+    }
+
+    // Update
+    let lastTime = performance.now();
+    function update(dt) {
+      if (state !== 'playing') {
+        if (state === 'cleared') {
+          ship.z += ship.speed * dt;
+          ship.y += 4 * dt;
+          ship.speed = Math.min(65, ship.speed + 35 * dt);
+        }
+        return;
+      }
+
+      elapsedTime += dt;
+
+      // 1. Lateral Steering
+      let moveDir = 0;
+      if (keys['a'] || keys['arrowleft']) moveDir -= 1;
+      if (keys['d'] || keys['arrowright']) moveDir += 1;
+
+      ship.x += moveDir * 12.0 * dt;
+      ship.banking = (ship.banking * 0.8) + (moveDir * 0.2);
+
+      // 2. Throttle
+      if (ship.boostTimer > 0) {
+        ship.boostTimer -= dt;
+        ship.speed = Math.min(50, ship.speed + 40 * dt);
+      } else {
+        if (keys['w'] || keys['arrowup']) {
+          ship.speed = Math.min(ship.maxSpeed, ship.speed + 22 * dt);
+        } else if (keys['s'] || keys['arrowdown']) {
+          ship.speed = Math.max(ship.minSpeed, ship.speed - 20 * dt);
+        } else {
+          ship.speed += (ship.baseSpeed - ship.speed) * 4 * dt;
+        }
+      }
+
+      if (ship.speed > topSpeed) topSpeed = ship.speed;
+      setEnginePitch((ship.speed - ship.minSpeed) / (ship.maxSpeed - ship.minSpeed));
+
+      // 3. Forward movement
+      ship.z += ship.speed * dt;
+
+      // 4. Gravity & Jump Physics
+      ship.vertVelocity -= 26 * dt;
+      ship.y += ship.vertVelocity * dt;
+
+      // Check current road tile under ship
+      const currentLane = Math.round(ship.x / LANE_WIDTH);
+      const currentRow = Math.floor(ship.z / ROW_LENGTH);
+      let tileUnder = null;
+
+      if (currentRow >= 0 && currentRow < TOTAL_ROWS) {
+        const rowData = trackRows[currentRow];
+        if (rowData && rowData.tiles[currentLane]) {
+          tileUnder = rowData.tiles[currentLane];
+        }
+
+        // Check obstacle collision
+        if (rowData && rowData.obstacles.includes(currentLane)) {
+          if (ship.y < 1.0 && Math.abs(ship.x - currentLane * LANE_WIDTH) < 1.1) {
+            triggerCrash("Hit Energy Barricade head-on!");
+            return;
+          }
+        }
+      }
+
+      // Ground landing
+      if (tileUnder && Math.abs(ship.x - currentLane * LANE_WIDTH) < (LANE_WIDTH * 0.55)) {
+        if (ship.y <= SHIP_GROUND_Y && ship.vertVelocity <= 0) {
+          ship.y = SHIP_GROUND_Y;
+          ship.vertVelocity = 0;
+          ship.isGrounded = true;
+
+          if (tileUnder === 'boost') {
+            if (ship.boostTimer <= 0) playBoostSfx();
+            ship.boostTimer = 1.4;
+          }
+        }
+      } else {
+        ship.isGrounded = false;
+      }
+
+      // Check Fall Death
+      if (ship.y < -3.8) {
+        triggerCrash("Spaceship plunged into the cosmic abyss!");
+        return;
+      }
+
+      // Check Road Cleared
+      if (ship.z >= TRACK_FINISH_Z - 1.0) {
+        triggerWin();
+      }
+
+      // Update HUD
+      const kmh = Math.round(ship.speed * 3.6);
+      document.getElementById('val-speed').textContent = `${kmh} KM/H`;
+      document.getElementById('bar-speed').style.width = `${Math.min(100, (kmh / 180) * 100)}%`;
+
+      const progress = Math.min(100, Math.round((ship.z / TRACK_FINISH_Z) * 100));
+      document.getElementById('val-progress').textContent = `${progress}%`;
+      document.getElementById('bar-progress').style.width = `${progress}%`;
+
+      document.getElementById('val-status').textContent = ship.isGrounded ? 'ROAD CONTACT' : 'AIRBORNE (JUMP)';
+      document.getElementById('val-status').style.color = ship.isGrounded ? '#00ffaa' : '#ffcc00';
+      document.getElementById('val-time').textContent = `TIME: ${elapsedTime.toFixed(1)}s`;
+    }
+
+    function triggerCrash(reason) {
+      if (state !== 'playing') return;
+      state = 'crashed';
+      playCrashSfx();
+      document.getElementById('crash-reason').textContent = reason;
+      const progress = Math.min(100, Math.round((ship.z / TRACK_FINISH_Z) * 100));
+      document.getElementById('crash-stats').innerHTML = `Distance Cleared: <b>${progress}%</b><br>Time Survived: <b>${elapsedTime.toFixed(1)}s</b>`;
+      document.getElementById('screen-crash').style.display = 'flex';
+    }
+
+    function triggerWin() {
+      if (state !== 'playing') return;
+      state = 'cleared';
+      playVictorySfx();
+      document.getElementById('win-stats').innerHTML = `Clear Time: <b>${elapsedTime.toFixed(2)}s</b><br>Top Speed: <b>${Math.round(topSpeed * 3.6)} km/h</b><br>Status: <b>COSMIC HIGHWAY MASTER</b>`;
+      document.getElementById('screen-win').style.display = 'flex';
+    }
+
+    // Render
+    function render() {
+      ctx.clearRect(0, 0, W, H);
+
+      // 1. Nebula Background
+      if (sprites.space_nebula) {
+        ctx.drawImage(sprites.space_nebula, 0, 0, W, H);
+      } else {
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+        bgGrad.addColorStop(0, '#02040b');
+        bgGrad.addColorStop(1, '#0b162c');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // 2. Stars
+      STARS.forEach(st => {
+        let starRelZ = (st.z - (ship.z * 0.15)) % 100;
+        if (starRelZ < 0) starRelZ += 100;
+        const scale = 260 / (starRelZ + 1);
+        const sx = W * 0.5 + (st.x - ship.x * 0.2) * scale;
+        const sy = H * 0.5 - (st.y - CAM_HEIGHT) * scale;
+        if (sx >= 0 && sx < W && sy >= 0 && sy < H) {
+          ctx.fillStyle = st.color;
+          ctx.beginPath();
+          ctx.arc(sx, sy, Math.max(0.8, st.size * (scale / 15)), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      // 3. Render Track Rows (Back to Front)
+      const currentR = Math.floor(ship.z / ROW_LENGTH);
+      const minRow = Math.max(0, currentR - 3);
+      const maxRow = Math.min(TOTAL_ROWS - 1, currentR + 32);
+
+      for (let r = maxRow; r >= minRow; r--) {
+        const row = trackRows[r];
+        if (!row) continue;
+
+        // Draw each lane tile in this row
+        for (let lane = -2; lane <= 2; lane++) {
+          const type = row.tiles[lane];
+          if (!type) continue;
+
+          const wx = lane * LANE_WIDTH;
+          const wz = row.z;
+          const hw = LANE_WIDTH * 0.48;
+          const hl = ROW_LENGTH * 0.48;
+
+          const p0 = project(wx - hw, 0, wz - hl);
+          const p1 = project(wx + hw, 0, wz - hl);
+          const p2 = project(wx + hw, 0, wz + hl);
+          const p3 = project(wx - hw, 0, wz + hl);
+
+          if (!p0 || !p1 || !p2 || !p3) continue;
+
+          // Road tile polygon
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.lineTo(p3.x, p3.y);
+          ctx.closePath();
+
+          let sprName = 'road_tile';
+          if (type === 'dark') sprName = 'road_tile_dark';
+          else if (type === 'boost') sprName = 'road_tile_boost';
+          else if (type === 'hazard') sprName = 'road_tile_hazard';
+          else if (type === 'finish') sprName = 'road_tile_finish';
+
+          if (sprites[sprName]) {
+            ctx.save();
+            ctx.clip();
+            const minX = Math.min(p0.x, p3.x);
+            const maxX = Math.max(p1.x, p2.x);
+            const minY = Math.min(p2.y, p3.y);
+            const maxY = Math.max(p0.y, p1.y);
+            ctx.drawImage(sprites[sprName], minX, minY, maxX - minX, maxY - minY);
+            ctx.restore();
+          } else {
+            ctx.fillStyle = type === 'boost' ? '#00e676' : (type === 'finish' ? '#00ffc8' : '#142a48');
+            ctx.fill();
+          }
+
+          // Tile border
+          ctx.strokeStyle = type === 'boost' ? '#00ffaa' : (type === 'finish' ? '#ffffff' : '#00aaff');
+          ctx.lineWidth = Math.max(1, p0.scale * 0.05);
+          ctx.stroke();
+        }
+
+        // Draw Obstacles in this row
+        if (row.obstacles) {
+          row.obstacles.forEach(lane => {
+            const ox = lane * LANE_WIDTH;
+            const p = project(ox, 0.65, row.z);
+            if (p) {
+              const obsSize = 48 * (p.scale / 30);
+              if (sprites.obstacle) {
+                ctx.drawImage(sprites.obstacle, p.x - obsSize * 0.5, p.y - obsSize * 0.5, obsSize, obsSize);
+              } else {
+                ctx.fillStyle = '#ff2244';
+                ctx.fillRect(p.x - obsSize * 0.5, p.y - obsSize * 0.5, obsSize, obsSize);
+              }
+            }
+          });
+        }
+
+        // Finish Arch at the end
+        if (r === TOTAL_ROWS - 3) {
+          const archP = project(0, 2.2, row.z);
+          if (archP) {
+            const archW = 160 * (archP.scale / 24);
+            const archH = 160 * (archP.scale / 24);
+            if (sprites.finish_arch) {
+              ctx.drawImage(sprites.finish_arch, archP.x - archW * 0.5, archP.y - archH * 0.5, archW, archH);
+            }
+          }
+        }
+      }
+
+      // 4. Player Spaceship
+      if (state !== 'crashed') {
+        // Shadow on road
+        const shadowP = project(ship.x, 0.02, ship.z);
+        if (shadowP && sprites.ship_shadow && ship.y >= 0) {
+          const shadowSize = 56 * (shadowP.scale / 30);
+          ctx.globalAlpha = Math.max(0.2, 0.8 - ship.y * 0.15);
+          ctx.drawImage(sprites.ship_shadow, shadowP.x - shadowSize * 0.5, shadowP.y - shadowSize * 0.25, shadowSize, shadowSize * 0.5);
+          ctx.globalAlpha = 1.0;
+        }
+
+        // Spaceship sprite
+        const shipP = project(ship.x, ship.y, ship.z);
+        if (shipP) {
+          const shipSize = 72 * (shipP.scale / 28);
+
+          // Select banking sprite
+          let shipSpr = sprites.spaceship;
+          if (ship.banking < -0.15 && sprites.spaceship_left) shipSpr = sprites.spaceship_left;
+          else if (ship.banking > 0.15 && sprites.spaceship_right) shipSpr = sprites.spaceship_right;
+
+          // Thruster flame
+          if (sprites.thruster_flame) {
+            const flameW = shipSize * 0.45;
+            const flameH = shipSize * 0.65 * (0.8 + Math.random() * 0.3 + (ship.speed / ship.maxSpeed) * 0.4);
+            ctx.drawImage(sprites.thruster_flame, shipP.x - flameW * 0.5, shipP.y + shipSize * 0.22, flameW, flameH);
+          }
+
+          if (shipSpr) {
+            ctx.save();
+            ctx.translate(shipP.x, shipP.y);
+            ctx.rotate(ship.banking * 0.25);
+            ctx.drawImage(shipSpr, -shipSize * 0.5, -shipSize * 0.5, shipSize, shipSize);
+            ctx.restore();
+          }
+        }
+      }
+    }
+
+    // Main Loop
+    function loop(now) {
+      const dt = Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
+      update(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    buildTrack();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
