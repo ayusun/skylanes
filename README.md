@@ -1,4 +1,4 @@
-# Starlanes
+# Skylanes
 
 A retro sci-fi arcade space racing and jumping game inspired by the classic **Skyroads** (1993). Built as a production-ready, fully self-contained Unity project with custom-generated sprites, full jump & road physics, procedural audio synthesis, and an interactive playable browser preview.
 
@@ -8,13 +8,13 @@ A retro sci-fi arcade space racing and jumping game inspired by the classic **Sk
 
 1. Open **Unity Hub**.
 2. Click **Add** -> **Add project from disk**.
-3. Select this folder: `d:\workspace\skyroads-clone`.
+3. Select the cloned `skylanes` project folder.
 4. Open with any modern Unity Editor version (**Unity 2021 LTS, 2022 LTS, 2023, or Unity 6**).
-5. In the Project window, navigate to [Assets/Scenes/MainGame.unity](file:///d:/workspace/skyroads-clone/Assets/Scenes/MainGame.unity) and double-click to open.
+5. In the Project window, navigate to [Assets/Scenes/MainGame.unity](Assets/Scenes/MainGame.unity) and double-click to open.
 6. Press the **Play** button at the top of the Unity Editor!
 
 > [!NOTE]
-> The project includes [GameBootstrap.cs](file:///d:/workspace/skyroads-clone/Assets/Scripts/GameBootstrap.cs). Even if an empty scene is created, the game will automatically instantiate and link the Spaceship, Camera, Road Track, Starfield, Audio Synthesizer, and HUD at runtime.
+> The project includes [GameBootstrap.cs](Assets/Scripts/GameBootstrap.cs). Even if an empty scene is created, the game will automatically instantiate and link the Spaceship, Camera, Road Track, Starfield, Audio Synthesizer, and HUD at runtime.
 
 ---
 
@@ -49,7 +49,7 @@ A retro sci-fi arcade space racing and jumping game inspired by the classic **Sk
 
 ## 🎨 Generated Sprites Catalogue
 
-All sprites are custom generated and located in [Assets/Sprites/](file:///d:/workspace/skyroads-clone/Assets/Sprites):
+All sprites are custom generated and located in [Assets/Sprites/](Assets/Sprites):
 
 | Sprite File | Dimensions | Description |
 | :--- | :--- | :--- |
@@ -73,30 +73,30 @@ All sprites are custom generated and located in [Assets/Sprites/](file:///d:/wor
 
 ## 🏗️ Architecture & Scripts
 
-- [ShipController.cs](file:///d:/workspace/skyroads-clone/Assets/Scripts/ShipController.cs):
+- [ShipController.cs](Assets/Scripts/ShipController.cs):
   Full 3D movement handling lateral steering with inertia, banking sprites and tilt, throttle/braking, jumping physics with gravity, ground raycasting, boost triggers, and drop shadow positioning.
-- [RoadBuilder.cs](file:///d:/workspace/skyroads-clone/Assets/Scripts/RoadBuilder.cs):
+- [RoadBuilder.cs](Assets/Scripts/RoadBuilder.cs):
   Constructs the modular segmented 3D track floating in deep space. Places straight sections, jump gaps, lane branches, obstacle courses, boost pads, and the final victory gateway arch.
-- [RoadSegment.cs](file:///d:/workspace/skyroads-clone/Assets/Scripts/RoadSegment.cs):
+- [RoadSegment.cs](Assets/Scripts/RoadSegment.cs):
   Handles tile identification and collision/trigger logic for `Normal`, `Dark`, `Boost`, `Hazard`, `Obstacle`, and `Finish` tiles.
-- [CameraController.cs](file:///d:/workspace/skyroads-clone/Assets/Scripts/CameraController.cs):
+- [CameraController.cs](Assets/Scripts/CameraController.cs):
   Third-person chase camera with dynamic FOV speed zoom, camera shake on crashes and boosts, and cinematic victory tracking.
-- [GameManager.cs](file:///d:/workspace/skyroads-clone/Assets/Scripts/GameManager.cs):
+- [GameManager.cs](Assets/Scripts/GameManager.cs):
   State machine (`Ready`, `Playing`, `Cleared`, `Crashed`), timer, progress calculation, top speed tracker, and `PlayerPrefs` high score saving.
-- [UIManager.cs](file:///d:/workspace/skyroads-clone/Assets/Scripts/UIManager.cs):
+- [UIManager.cs](Assets/Scripts/UIManager.cs):
   High-performance in-engine HUD displaying digital speed in km/h, road clearance percentage bar, airborne/grounded flight status, and responsive modal victory/crash overlays.
-- [ProceduralAudio.cs](file:///d:/workspace/skyroads-clone/Assets/Scripts/ProceduralAudio.cs):
+- [ProceduralAudio.cs](Assets/Scripts/ProceduralAudio.cs):
   Pure C# procedural audio synthesizer using `OnAudioFilterRead`. Synthesizes dynamic pitch-modulated engine hum, jump sweeps, boost arpeggios, crash explosion noise, and 8-bit victory fanfares without requiring any WAV/MP3 files.
-- [StarfieldEffect.cs](file:///d:/workspace/skyroads-clone/Assets/Scripts/StarfieldEffect.cs):
+- [StarfieldEffect.cs](Assets/Scripts/StarfieldEffect.cs):
   Infinite deep-space starfield wrapping around the ship to create high-speed space velocity sensations.
-- [GameBootstrap.cs](file:///d:/workspace/skyroads-clone/Assets/Scripts/GameBootstrap.cs):
+- [GameBootstrap.cs](Assets/Scripts/GameBootstrap.cs):
   Scene bootstrapper ensuring all required GameObjects and lighting are ready.
 
 ---
 
 ## 🌐 Instant Playable Browser Preview
 
-You can play and test the exact same Skyroads mechanics directly in your browser without waiting for Unity to load:
+You can play and test the exact same Skylanes mechanics directly in your browser without waiting for Unity to load:
 
-- Open [PlayablePreview/index.html](file:///d:/workspace/skyroads-clone/PlayablePreview/index.html) in Chrome, Edge, or Firefox.
+- Open [PlayablePreview/index.html](PlayablePreview/index.html) in Chrome, Edge, or Firefox.
 - Features real-time 3D perspective projection, spaceship banking, jumping over gaps, boost pads, obstacles, road clearance condition, and Web Audio API synthesis!

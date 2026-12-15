@@ -11,7 +11,7 @@ public enum TileType
 }
 
 /// <summary>
-/// Represents a single tile or segment on the Skyroads track.
+/// Represents a single tile or segment on the Skylanes track.
 /// </summary>
 public class RoadSegment : MonoBehaviour
 {

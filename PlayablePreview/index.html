@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Skyroads Clone - Playable Preview</title>
+  <title>Skylanes - Playable Preview</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
@@ -425,9 +425,10 @@
     }
 
     // Player Ship State
+    const SHIP_GROUND_Y = 0.65;
     let ship = {
       x: 0,
-      y: 0.35,
+      y: SHIP_GROUND_Y,
       z: 0,
       speed: 22,
       baseSpeed: 22,
@@ -468,7 +469,7 @@
       initAudio();
       buildTrack();
       ship.x = 0;
-      ship.y = 0.35;
+      ship.y = SHIP_GROUND_Y;
       ship.z = 0;
       ship.speed = ship.baseSpeed;
       ship.vertVelocity = 0;
@@ -569,8 +570,8 @@
 
       // Ground landing
       if (tileUnder && Math.abs(ship.x - currentLane * LANE_WIDTH) < (LANE_WIDTH * 0.55)) {
-        if (ship.y <= 0.35 && ship.vertVelocity <= 0) {
-          ship.y = 0.35;
+        if (ship.y <= SHIP_GROUND_Y && ship.vertVelocity <= 0) {
+          ship.y = SHIP_GROUND_Y;
           ship.vertVelocity = 0;
           ship.isGrounded = true;
 

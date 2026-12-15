@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Retro sci-fi HUD, Planetary Level Selector (Mercury -> Jupiter), and modal UI system for Skyroads.
+/// Retro sci-fi HUD, Planetary Level Selector (Mercury -> Jupiter), and modal UI system for Skylanes.
 /// Features a self-contained OnGUI renderer with cached textures across all resolutions.
 /// </summary>
 public class UIManager : MonoBehaviour
@@ -250,7 +250,7 @@ public class UIManager : MonoBehaviour
         DrawBorder(new Rect(px, py, panelW, panelH), texBorderCyan, 2);
 
         float y = py + 12f;
-        GUI.Label(new Rect(px, y, panelW, 34f), "✦ SKYROADS — SOLAR SYSTEM TOUR ✦", titleStyle);
+        GUI.Label(new Rect(px, y, panelW, 34f), "✦ SKYLANES — SOLAR SYSTEM TOUR ✦", titleStyle);
         y += 34f;
         GUI.Label(new Rect(px, y, panelW, 20f),
             "<color=#90c8ff>Mercury → Venus → Earth → Mars → Jupiter  •  10 Tracks (520m Each)  •  Press [1–9, 0] or Click PLAY</color>",

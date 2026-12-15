@@ -15,7 +15,7 @@ public struct LevelDefinition
 }
 
 /// <summary>
-/// Builds and manages the Skyroads floating 3D track across 10 planetary levels:
+/// Builds and manages the Skylanes floating 3D track across 10 planetary levels:
 /// Levels 1-2: Mercury | 3-4: Venus | 5-6: Earth | 7-8: Mars | 9-10: Jupiter.
 /// Each track spans 209 rows (520m) with gaps, boost pads, hazards, obstacles, and a Finish Gate Arch.
 /// </summary>
@@ -223,7 +223,7 @@ public class RoadBuilder : MonoBehaviour
         SpawnFinishArch(finishZ - 2f);
         hasBuiltOnce = true;
 
-        Debug.Log($"Skyroads Level {currentLevel} ({activeTheme.planetName}: {activeTheme.levelName}) built: {totalRows} rows, finish at Z={finishZ}m");
+        Debug.Log($"Skylanes Level {currentLevel} ({activeTheme.planetName}: {activeTheme.levelName}) built: {totalRows} rows, finish at Z={finishZ}m");
     }
 
     private void ApplyPlanetAtmosphere(LevelDefinition theme)

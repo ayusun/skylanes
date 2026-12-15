@@ -460,7 +460,7 @@ def main():
     base_dir = "Assets/Sprites"
     os.makedirs(base_dir, exist_ok=True)
     
-    print("Generating Skyroads Sprites...")
+    print("Generating Skylanes Sprites...")
     # 1. Spaceship variants (straight, left banking, right banking)
     generate_spaceship(0.0).save_png(f"{base_dir}/spaceship.png")
     generate_spaceship(-22.0).save_png(f"{base_dir}/spaceship_left.png")

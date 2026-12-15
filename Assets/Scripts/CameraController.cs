@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Smooth third-person chase camera for Skyroads.
+/// Smooth third-person chase camera for Skylanes.
 /// Features dynamic speed FOV zoom, camera shake, and cinematic victory tracking.
 /// </summary>
 public class CameraController : MonoBehaviour

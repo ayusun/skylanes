@@ -10,7 +10,7 @@ public enum GameState
 }
 
 /// <summary>
-/// Controls the Skyroads game loop, level selection, scoring, completion check, and state transitions.
+/// Controls the Skylanes game loop, level selection, scoring, completion check, and state transitions.
 /// </summary>
 public class GameManager : MonoBehaviour
 {
@@ -54,12 +54,12 @@ public class GameManager : MonoBehaviour
 
     public float GetBestTime(int level)
     {
-        return PlayerPrefs.GetFloat($"Skyroads_BestTime_L{level}", 999.99f);
+        return PlayerPrefs.GetFloat($"Skylanes_BestTime_L{level}", 999.99f);
     }
 
     public bool IsLevelCleared(int level)
     {
-        return PlayerPrefs.GetInt($"Skyroads_Cleared_L{level}", 0) == 1;
+        return PlayerPrefs.GetInt($"Skylanes_Cleared_L{level}", 0) == 1;
     }
 
     public void OpenLevelSelector()
@@ -206,11 +206,11 @@ public class GameManager : MonoBehaviour
         state = GameState.Cleared;
         progressPercent = 100f;
 
-        PlayerPrefs.SetInt($"Skyroads_Cleared_L{currentLevel}", 1);
+        PlayerPrefs.SetInt($"Skylanes_Cleared_L{currentLevel}", 1);
         if (elapsedTime < bestTime)
         {
             bestTime = elapsedTime;
-            PlayerPrefs.SetFloat($"Skyroads_BestTime_L{currentLevel}", bestTime);
+            PlayerPrefs.SetFloat($"Skylanes_BestTime_L{currentLevel}", bestTime);
         }
         PlayerPrefs.Save();
 

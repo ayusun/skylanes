@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Core controller for the Skyroads spaceship.
+/// Core controller for the Skylanes spaceship.
 /// Handles steering, banking sprite animations, acceleration, braking, jumping, and collisions.
 /// </summary>
 public class ShipController : MonoBehaviour
@@ -26,6 +26,7 @@ public class ShipController : MonoBehaviour
     public float gravity = -27f;
     public float fallDeathThreshold = -4f;
     public float groundCheckDistance = 0.55f;
+    public float groundHeightOffset = 0.85f;
     public LayerMask groundLayer = ~0; // all layers by default
 
     [Header("Sprites")]
@@ -51,6 +52,7 @@ public class ShipController : MonoBehaviour
     private bool isInputLocked = false;
     private bool isCrashed = false;
     private bool isVictorious = false;
+    private bool isAccelerating = false;
 
     public bool IsGrounded => isGrounded;
     public float CurrentSpeed => currentSpeed;
@@ -178,12 +180,20 @@ public class ShipController : MonoBehaviour
 #endif
 
         string nameWithoutExt = System.IO.Path.GetFileNameWithoutExtension(fileName);
-        return Resources.Load<Sprite>("Sprites/" + nameWithoutExt);
+        Sprite resSprite = Resources.Load<Sprite>("Sprites/" + nameWithoutExt);
+        if (resSprite != null) return resSprite;
+
+        Texture2D tex = Resources.Load<Texture2D>("Sprites/" + nameWithoutExt);
+        if (tex != null)
+        {
+            return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+        }
+        return null;
     }
 
     public void ResetToStart()
     {
-        transform.position = new Vector3(0f, 0.38f, 0f);
+        transform.position = new Vector3(0f, groundHeightOffset, 0f);
         transform.rotation = Quaternion.identity;
         currentSpeed = startSpeed;
         verticalVelocity = 0f;
@@ -258,11 +268,13 @@ public class ShipController : MonoBehaviour
         // 2. Throttle & Braking (W/S or Up/Down)
         if (boostTimer > 0f)
         {
+            isAccelerating = true;
             boostTimer -= Time.deltaTime;
             currentSpeed = Mathf.Lerp(currentSpeed, 48f, Time.deltaTime * 10f);
         }
         else if (hazardSlowTimer > 0f)
         {
+            isAccelerating = false;
             hazardSlowTimer -= Time.deltaTime;
             currentSpeed = Mathf.Lerp(currentSpeed, Mathf.Max(8f, currentSpeed * 0.5f), Time.deltaTime * 8f);
         }
@@ -272,12 +284,18 @@ public class ShipController : MonoBehaviour
             if (vertical > 0.1f)
             {
                 // Accelerate
+                isAccelerating = true;
                 currentSpeed = Mathf.MoveTowards(currentSpeed, maxSpeed, accelerationRate * Time.deltaTime);
             }
             else if (vertical < -0.1f)
             {
                 // Brake
+                isAccelerating = false;
                 currentSpeed = Mathf.MoveTowards(currentSpeed, minSpeed, decelerationRate * Time.deltaTime);
+            }
+            else
+            {
+                isAccelerating = false;
             }
             // When no throttle/brake input is pressed, maintain current cruising speed (classic Skyroads behavior)
         }
@@ -326,7 +344,7 @@ public class ShipController : MonoBehaviour
         if (hasRoadBelow && verticalVelocity <= 0f)
         {
             // Contact with road surface (allow slight snap tolerance while already grounded)
-            float roadSurfaceY = hit.point.y + 0.38f;
+            float roadSurfaceY = hit.point.y + groundHeightOffset;
             float snapTolerance = isGrounded ? 0.08f : 0.0f;
             if (nextPos.y <= roadSurfaceY + snapTolerance)
             {
@@ -363,13 +381,24 @@ public class ShipController : MonoBehaviour
             visualTransform.localRotation = Quaternion.Euler(12f, 0f, currentBanking);
         }
 
-        // Thruster flame animation and scale
+        // Thruster flame animation and scale (visible only during acceleration/boost, anchored at rear exhaust)
         if (thrusterObj != null)
         {
-            float speedRatio = Mathf.InverseLerp(minSpeed, 50f, currentSpeed);
-            float flicker = Random.Range(0.85f, 1.15f);
-            float flameScale = Mathf.Lerp(0.25f, 1.6f, speedRatio) * flicker;
-            thrusterObj.transform.localScale = new Vector3(1f, flameScale, 1f);
+            bool showThruster = isAccelerating && !isCrashed;
+            if (thrusterObj.activeSelf != showThruster)
+            {
+                thrusterObj.SetActive(showThruster);
+            }
+
+            if (showThruster)
+            {
+                float speedRatio = Mathf.InverseLerp(minSpeed, 50f, currentSpeed);
+                float flicker = Random.Range(0.85f, 1.15f);
+                float flameScale = Mathf.Lerp(0.5f, 1.4f, speedRatio) * flicker;
+                thrusterObj.transform.localRotation = Quaternion.Euler(80f, 0f, 0f);
+                thrusterObj.transform.localScale = new Vector3(1f, flameScale, 1f);
+                thrusterObj.transform.localPosition = new Vector3(0f, -0.12f, -0.35f - (0.45f * flameScale));
+            }
         }
 
         // Drop shadow tracking

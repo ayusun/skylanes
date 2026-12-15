@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Skyroads project bootstrap and fail-safe initializer.
+/// Skylanes project bootstrap and fail-safe initializer.
 /// Automatically sets up scene lighting, camera, spaceship, track builder,
 /// audio system, starfield, and UI if they are not already present in the scene.
 /// Ensures the game runs instantly upon pressing Play in the Unity Editor even in an empty scene!
@@ -15,7 +15,7 @@ public class GameBootstrap : MonoBehaviour
         {
             GameObject bootObj = new GameObject("_GameBootstrap");
             bootObj.AddComponent<GameBootstrap>();
-            Debug.Log("[Skyroads] Auto-bootstrapped game environment on Play!");
+            Debug.Log("[Skylanes] Auto-bootstrapped game environment on Play!");
         }
     }
 
@@ -89,7 +89,7 @@ public class GameBootstrap : MonoBehaviour
             mainCam.clearFlags = CameraClearFlags.SolidColor;
             mainCam.backgroundColor = new Color(0.02f, 0.03f, 0.08f);
             mainCam.nearClipPlane = 0.1f;
-            mainCam.farClipPlane = 350f;
+            mainCam.farClipPlane = 700f;
             mainCam.fieldOfView = 60f;
         }
 

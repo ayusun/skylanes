@@ -29,7 +29,7 @@ public static class AutoOpenMainScene
             if (System.IO.File.Exists(MainScenePath))
             {
                 EditorSceneManager.OpenScene(MainScenePath);
-                UnityEngine.Debug.Log("[Skyroads] Automatically opened " + MainScenePath);
+                UnityEngine.Debug.Log("[Skylanes] Automatically opened " + MainScenePath);
             }
         }
     }

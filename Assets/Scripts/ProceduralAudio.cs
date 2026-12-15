@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Procedural audio synthesizer for Skyroads.
+/// Procedural audio synthesizer for Skylanes.
 /// Synthesizes authentic retro sci-fi sound effects and music directly in C# using OnAudioFilterRead.
 /// Does not require external audio clips or audio files!
 /// </summary>
@@ -19,7 +19,7 @@ public class ProceduralAudio : MonoBehaviour
     private float currentEngineFreq = 85f;
     private float engineVolume = 0.045f;
     private volatile float engineGain;
-    private const string MutePreferenceKey = "Starlanes_AudioMuted";
+    private const string MutePreferenceKey = "Skylanes_AudioMuted";
     public bool IsMuted { get; private set; }
 
     // Sound effect trigger states
