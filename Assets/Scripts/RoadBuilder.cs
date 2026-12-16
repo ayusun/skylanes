@@ -234,6 +234,7 @@ public class RoadBuilder : MonoBehaviour
             cam.backgroundColor = theme.skyColor;
             if (cam.farClipPlane < 700f) cam.farClipPlane = 700f;
         }
+        RenderSettings.fog = false;
         RenderSettings.fogColor = theme.skyColor;
 
         PlanetBackdrop backdrop = PlanetBackdrop.EnsureExists();
@@ -1022,7 +1023,7 @@ public class RoadBuilder : MonoBehaviour
         GameObject banner = GameObject.CreatePrimitive(PrimitiveType.Quad);
         banner.name = "FinishHologramBanner";
         banner.transform.parent = arch.transform;
-        banner.transform.position = new Vector3(0f, archHeight * 0.55f, 0f);
+        banner.transform.localPosition = new Vector3(0f, archHeight * 0.55f, 0f);
         banner.transform.localScale = new Vector3(totalSpan * 0.85f, archHeight * 0.7f, 1f);
         Collider bc = banner.GetComponent<Collider>();
         if (bc != null) bc.isTrigger = true;

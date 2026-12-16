@@ -145,22 +145,20 @@ class Canvas:
 
 
 def generate_spaceship(bank_angle=0.0):
-    # Width 128, Height 128
-    # Seen from rear/top angle, flying forward away from camera into screen
-    w, h = 128, 128
+    # Render at 4x (512x512) and downsample to original 128x128 for crisp, anti-aliased front & edges
+    S = 4.0
+    w, h = 512, 512
     c = Canvas(w, h)
     
-    # Center is at (64, 64)
-    # If bank_angle != 0, rotate coords around center
+    # Center is at (64*S, 70*S)
     rad = math.radians(bank_angle)
     cos_a = math.cos(rad)
     sin_a = math.sin(rad)
     
     def transform(x, y):
-        # Relative to (64, 70)
-        cx, cy = 64.0, 70.0
-        dx = x - cx
-        dy = y - cy
+        cx, cy = 64.0 * S, 70.0 * S
+        dx = x * S - cx
+        dy = y * S - cy
         rx = dx * cos_a - dy * sin_a + cx
         ry = dx * sin_a + dy * cos_a + cy
         return (rx, ry)
@@ -168,60 +166,144 @@ def generate_spaceship(bank_angle=0.0):
     def t_poly(pts):
         return [transform(p[0], p[1]) for p in pts]
 
+    def draw_poly_outline(pts, r, g, b, a, width=1):
+        tpts = t_poly(pts)
+        for i in range(len(tpts)):
+            p1 = tpts[i]
+            p2 = tpts[(i + 1) % len(tpts)]
+            c.draw_line(int(round(p1[0])), int(round(p1[1])), int(round(p2[0])), int(round(p2[1])), r, g, b, a, width)
+
+    def draw_seg(p1, p2, r, g, b, a, width=1):
+        tp1 = transform(p1[0], p1[1])
+        tp2 = transform(p2[0], p2[1])
+        c.draw_line(int(round(tp1[0])), int(round(tp1[1])), int(round(tp2[0])), int(round(tp2[1])), r, g, b, a, width)
+
     # Drop shadow / engine glow
     t_glow1 = transform(46, 100)
     t_glow2 = transform(82, 100)
-    c.radial_glow(t_glow1[0], t_glow1[1], 24, 0, 200, 255, 120, 2.0)
-    c.radial_glow(t_glow2[0], t_glow2[1], 24, 0, 200, 255, 120, 2.0)
+    c.radial_glow(t_glow1[0], t_glow1[1], int(22 * S), 0, 200, 255, 110, 2.2)
+    c.radial_glow(t_glow2[0], t_glow2[1], int(22 * S), 0, 200, 255, 110, 2.2)
 
-    # 1. Main outer wings (delta shape)
-    # Wing points: Nose=(64, 20), Left Tip=(14, 88), Left Engine=(40, 96), Right Engine=(88, 96), Right Tip=(114, 88)
-    wing_pts = [(64, 20), (14, 88), (28, 96), (42, 94), (64, 98), (86, 94), (100, 96), (114, 88)]
-    c.fill_polygon(t_poly(wing_pts), 28, 40, 62, 255) # Deep navy blue base
+    # 1. Stepped 3D swept wings + shadowed underbelly
+    # Underbelly shadow beneath wings for 3D depth
+    underbelly = [(64, 24), (10, 90), (26, 100), (46, 101), (82, 101), (102, 100), (118, 90)]
+    c.fill_polygon(t_poly(underbelly), 10, 15, 26, 230)
+
+    # Main outer wings (stepped starfighter profile, not a plain triangle)
+    wing_pts = [
+        (64, 16), (56, 36), (42, 50), (12, 84), (20, 95), (38, 90),
+        (46, 98), (64, 96), (82, 98),
+        (90, 90), (108, 95), (116, 84), (86, 50), (72, 36)
+    ]
+    c.fill_polygon(t_poly(wing_pts), 28, 42, 68, 255)
+
+    # Recessed wing armor panels with 3D directional shading (lit left, shadowed right)
+    wing_panel_l = [(46, 54), (17, 84), (25, 92), (42, 85)]
+    wing_panel_r = [(82, 54), (111, 84), (103, 92), (86, 85)]
+    c.fill_polygon(t_poly(wing_panel_l), 36, 54, 86, 255)
+    c.fill_polygon(t_poly(wing_panel_r), 18, 28, 46, 255)
+
+    # Cast shadow where wings meet the raised fuselage
+    wing_ao_l = [(54, 42), (42, 52), (37, 86), (44, 86)]
+    wing_ao_r = [(74, 42), (86, 52), (91, 86), (84, 86)]
+    c.fill_polygon(t_poly(wing_ao_l), 12, 18, 32, 200)
+    c.fill_polygon(t_poly(wing_ao_r), 10, 15, 26, 220)
     
-    # 2. Main fuselage armor plating (lighter blue/white-metallic)
-    hull_pts = [(64, 20), (38, 86), (46, 96), (82, 96), (90, 86)]
-    c.fill_polygon(t_poly(hull_pts), 210, 225, 245, 255) # Sleek metallic pearl
+    # 2. Raised 3D fuselage with angled side walls & directional lighting
+    hull_pts = [(64, 16), (52, 40), (38, 86), (46, 97), (82, 97), (90, 86), (76, 40)]
+    c.fill_polygon(t_poly(hull_pts), 200, 216, 238, 255)
+    # Angled side fuselage bevels (darker on right for 3D form)
+    side_bevel_l = [(52, 40), (38, 86), (46, 97), (52, 74)]
+    side_bevel_r = [(76, 40), (90, 86), (82, 97), (76, 74)]
+    c.fill_polygon(t_poly(side_bevel_l), 185, 204, 230, 255)
+    c.fill_polygon(t_poly(side_bevel_r), 135, 158, 190, 255)
+    # Upper fuselage deck (lit top-left, shaded top-right)
+    spine_l = [(64, 16), (52, 74), (64, 97)]
+    spine_r = [(64, 16), (76, 74), (64, 97)]
+    c.fill_polygon(t_poly(spine_l), 232, 242, 255, 255)
+    c.fill_polygon(t_poly(spine_r), 172, 192, 220, 255)
     
-    # 3. Cockpit glass canopy
-    canopy_pts = [(64, 30), (52, 65), (64, 72), (76, 65)]
-    c.fill_polygon(t_poly(canopy_pts), 0, 210, 255, 230) # Glowing cyan visor
-    canopy_highlight = [(64, 34), (58, 55), (64, 60)]
-    c.fill_polygon(t_poly(canopy_highlight), 200, 255, 255, 220) # Bright specular reflection
+    # 3. 3D Cockpit glass canopy with rim & cast shadow
+    canopy_shadow = [(64, 29), (49, 67), (64, 76), (79, 67)]
+    c.fill_polygon(t_poly(canopy_shadow), 20, 35, 60, 160)
+    canopy_pts = [(64, 28), (52, 65), (64, 73), (76, 65)]
+    c.fill_polygon(t_poly(canopy_pts), 0, 195, 245, 245)
+    # Shaded right half of canopy for 3D curvature
+    canopy_dark = [(64, 28), (64, 73), (76, 65)]
+    c.fill_polygon(t_poly(canopy_dark), 0, 145, 210, 230)
+    canopy_highlight = [(64, 32), (56, 56), (64, 62)]
+    c.fill_polygon(t_poly(canopy_highlight), 215, 255, 255, 235)
+    draw_poly_outline(canopy_pts, 140, 245, 255, 255, 2)
     
-    # 4. Wing accent stripes and panels
-    left_stripe = [(22, 86), (36, 84), (46, 92), (32, 94)]
-    right_stripe = [(106, 86), (92, 84), (82, 92), (96, 94)]
-    c.fill_polygon(t_poly(left_stripe), 0, 160, 255, 255)
-    c.fill_polygon(t_poly(right_stripe), 0, 160, 255, 255)
+    # 4. Wing accent stripes
+    left_stripe = [(20, 85), (34, 82), (43, 90), (29, 93)]
+    right_stripe = [(108, 85), (94, 82), (85, 90), (99, 93)]
+    c.fill_polygon(t_poly(left_stripe), 0, 175, 255, 255)
+    c.fill_polygon(t_poly(right_stripe), 0, 130, 215, 255)
     
     # Wingtip stabilizer fins
-    left_fin = [(14, 88), (12, 70), (20, 82)]
-    right_fin = [(114, 88), (116, 70), (108, 82)]
+    left_fin = [(12, 84), (10, 65), (20, 79)]
+    right_fin = [(116, 84), (118, 65), (108, 79)]
     c.fill_polygon(t_poly(left_fin), 0, 240, 255, 255)
-    c.fill_polygon(t_poly(right_fin), 0, 240, 255, 255)
+    c.fill_polygon(t_poly(right_fin), 0, 195, 235, 255)
+    draw_poly_outline(left_fin, 200, 255, 255, 255, 2)
+    draw_poly_outline(right_fin, 160, 235, 255, 255, 2)
     
-    # 5. Twin tail stabilizer fins (vertical fins viewed from behind)
-    vfin_l = [(50, 72), (48, 48), (54, 76)]
-    vfin_r = [(78, 72), (80, 48), (74, 76)]
-    c.fill_polygon(t_poly(vfin_l), 120, 150, 185, 255)
-    c.fill_polygon(t_poly(vfin_r), 160, 190, 220, 255)
+    # 5. Twin tail stabilizer fins + cast shadows onto hull
+    vfin_shadow_l = [(49, 73), (44, 52), (52, 78)]
+    vfin_shadow_r = [(79, 73), (84, 52), (76, 78)]
+    c.fill_polygon(t_poly(vfin_shadow_l), 60, 80, 110, 140)
+    c.fill_polygon(t_poly(vfin_shadow_r), 50, 70, 100, 160)
+    vfin_l = [(49, 73), (47, 46), (54, 77)]
+    vfin_r = [(79, 73), (81, 46), (74, 77)]
+    c.fill_polygon(t_poly(vfin_l), 140, 170, 205, 255)
+    c.fill_polygon(t_poly(vfin_r), 100, 130, 165, 255)
+    draw_poly_outline(vfin_l, 220, 240, 255, 200, 2)
+    draw_poly_outline(vfin_r, 180, 205, 235, 200, 2)
 
-    # 6. Twin Rocket Exhaust Thruster Nozzles (Rear)
+    # Crisp fuselage & panel seam lines
+    draw_poly_outline(hull_pts, 130, 165, 205, 255, 2)
+    draw_seg((64, 16), (64, 28), 255, 255, 255, 220, 2)
+    draw_seg((64, 73), (64, 96), 110, 140, 175, 220, 2)
+
+    # 6. Twin Rocket Exhaust Thruster Nozzles (Rear) with 3D shadowed housing
     for nx, ny in [(46, 96), (82, 96)]:
         tp = transform(nx, ny)
-        c.fill_circle(tp[0], tp[1], 10, 40, 45, 55, 255)      # Outer nozzle ring
-        c.fill_circle(tp[0], tp[1], 8, 20, 25, 32, 255)       # Inner dark housing
-        c.fill_circle(tp[0], tp[1], 6, 255, 120, 0, 255)      # Superheated orange core
-        c.fill_circle(tp[0], tp[1], 3, 255, 240, 180, 255)    # White-hot blast center
+        c.fill_circle(tp[0], tp[1], int(10.8 * S), 18, 22, 32, 255)    # Dark 3D outer housing shadow
+        c.fill_circle(tp[0], tp[1], int(9.6 * S), 52, 60, 76, 255)     # Metallic nozzle ring
+        c.fill_circle(tp[0], tp[1], int(7.8 * S), 16, 20, 26, 255)     # Inner dark housing
+        c.fill_circle(tp[0], tp[1], int(6.0 * S), 255, 115, 0, 255)    # Superheated orange core
+        c.fill_circle(tp[0], tp[1], int(3.0 * S), 255, 242, 185, 255)  # White-hot blast center
 
-    # 7. Sleek edge bevels / outlines for 3D depth
-    for i in range(len(wing_pts)):
-        p1 = t_poly([wing_pts[i]])[0]
-        p2 = t_poly([wing_pts[(i + 1) % len(wing_pts)]])[0]
-        c.draw_line(int(p1[0]), int(p1[1]), int(p2[0]), int(p2[1]), 0, 220, 255, 180, 2)
-        
-    return c
+    # 7. Crisp outer edge bevels / cyan rim
+    draw_poly_outline(wing_pts, 0, 230, 255, 235, 3)
+
+    # Downsample 512x512 -> 128x128 (4x4 supersampling) for crisp, non-pixelated edges
+    out_w, out_h = 128, 128
+    out = Canvas(out_w, out_h)
+    src_px = c.pixels
+    dst_px = out.pixels
+    for oy in range(out_h):
+        sy0 = oy * 4
+        for ox in range(out_w):
+            sx0 = ox * 4
+            r_sum = g_sum = b_sum = a_sum = 0
+            for dy in range(4):
+                row_off = (sy0 + dy) * w + sx0
+                for dx in range(4):
+                    idx = (row_off + dx) * 4
+                    a = src_px[idx + 3]
+                    r_sum += src_px[idx] * a
+                    g_sum += src_px[idx + 1] * a
+                    b_sum += src_px[idx + 2] * a
+                    a_sum += a
+            d_idx = (oy * out_w + ox) * 4
+            if a_sum > 0:
+                dst_px[d_idx] = min(255, r_sum // a_sum)
+                dst_px[d_idx + 1] = min(255, g_sum // a_sum)
+                dst_px[d_idx + 2] = min(255, b_sum // a_sum)
+                dst_px[d_idx + 3] = min(255, a_sum // 16)
+    return out
 
 
 def generate_thruster_flame():

@@ -144,14 +144,17 @@ public class ShipController : MonoBehaviour
         // Put ship on Ignore Raycast layer (layer 2) so ground checks never hit the ship's own collider
         gameObject.layer = 2;
 
-        // Collider & kinematic Rigidbody for reliable obstacle/trigger detection
-        SphereCollider col = GetComponent<SphereCollider>();
+        // Collider & kinematic Rigidbody for reliable obstacle/trigger detection (BoxCollider covers wingspan)
+        SphereCollider oldSphere = GetComponent<SphereCollider>();
+        if (oldSphere != null) Destroy(oldSphere);
+
+        BoxCollider col = GetComponent<BoxCollider>();
         if (col == null)
         {
-            col = gameObject.AddComponent<SphereCollider>();
-            col.radius = 0.45f;
-            col.center = Vector3.zero;
+            col = gameObject.AddComponent<BoxCollider>();
         }
+        col.size = new Vector3(2.1f, 0.8f, 1.3f);
+        col.center = Vector3.zero;
 
         Rigidbody rb = GetComponent<Rigidbody>();
         if (rb == null)
