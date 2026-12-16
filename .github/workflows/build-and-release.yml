@@ -33,6 +33,7 @@ jobs:
         with:
           targetPlatform: StandaloneWindows64
           buildName: Starlane
+          containerRegistryImageVersion: 4
 
       # 4. Zip the build folder (includes .exe, _Data folder, UnityPlayer.dll)
       - name: Zip Build Output
