@@ -1,0 +1,51 @@
+name: Build Starlane Windows EXE & Release
+
+on:
+  push:
+    tags:
+      - 'v*' # Triggers when you push a tag like v1.0.0
+
+jobs:
+  build-windows:
+    name: Build StandaloneWindows64
+    runs-on: ubuntu-latest
+    steps:
+      # 1. Checkout repository (with Git LFS support if used)
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      # 2. Cache the Unity Library folder to drastically speed up builds
+      - name: Cache Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-StandaloneWindows64-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-StandaloneWindows64-
+
+      # 3. Build the Windows .exe using GameCI
+      - name: Build Starlane
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          targetPlatform: StandaloneWindows64
+          buildName: Starlane
+
+      # 4. Zip the build folder (includes .exe, _Data folder, UnityPlayer.dll)
+      - name: Zip Build Output
+        run: |
+          cd build/StandaloneWindows64
+          zip -r ../../MyGame-Windows-${{ github.ref_name }}.zip .
+
+      # 5. Create a GitHub Release and attach the ZIP
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Starlane-Windows-${{ github.ref_name }}.zip
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
