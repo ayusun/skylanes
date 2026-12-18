@@ -41,7 +41,7 @@ jobs:
       - name: Zip Build Output
         run: |
           cd build/StandaloneWindows64
-          zip -r ../../MyGame-Windows-${{ github.ref_name }}.zip .
+          zip -r ../../Starlane-Windows-${{ github.ref_name }}.zip .
 
       # 5. Create a GitHub Release and attach the ZIP
       - name: Publish GitHub Release
